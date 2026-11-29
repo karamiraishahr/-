@@ -1,7 +1,5 @@
 name: Temporary document text extraction
 on:
-  push:
-    branches: [docs-review-working]
   workflow_dispatch:
 permissions:
   contents: read
@@ -99,7 +97,7 @@ jobs:
               )
               inventory.append({
                   "filename": tif.name, "bytes": tif.stat().st_size,
-                  "pages": nframes, "dimensions": dims, "dpi": dpi,
+                  "pages": nframes, "dimensions": dims, "dpi": str(dpi),
                   "extracted_chars": sum(len(x) for x in frame_text),
                   "ocr_pages": list(range(1, nframes+1)), "text_file": f"{safe}.txt"
               })

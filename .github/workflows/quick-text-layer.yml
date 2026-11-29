@@ -41,7 +41,7 @@ jobs:
           for tif in sorted(list(root.glob("*.tif"))+list(root.glob("*.tiff"))):
               im=Image.open(tif); n=getattr(im,"n_frames",1)
               inv.append({"filename":tif.name,"bytes":tif.stat().st_size,"frames":n,
-                "dimensions":im.size,"dpi":im.info.get("dpi")})
+                "dimensions":im.size,"dpi":str(im.info.get("dpi"))})
           (out/"inventory.json").write_text(json.dumps(inv,ensure_ascii=False,indent=2),encoding="utf-8")
           print(json.dumps(inv,ensure_ascii=False,indent=2))
           PY
