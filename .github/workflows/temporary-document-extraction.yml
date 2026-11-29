@@ -1,5 +1,7 @@
 name: Temporary document text extraction
 on:
+  push:
+    branches: [docs-review-working]
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,7 +22,7 @@ jobs:
         run: |
           mkdir -p extraction-output
           python - <<'PY'
-          import csv, json, re, subprocess
+          import csv, json, re, subprocess, unicodedata
           from pathlib import Path
           from pypdf import PdfReader
           from PIL import Image
@@ -43,7 +45,10 @@ jobs:
               ocr_pages = []
               for i in range(len(reader.pages)):
                   text = pages[i] if i < len(pages) else ""
-                  if len(text.strip()) < 35:
+                  arabic_letters = sum(1 for ch in text if unicodedata.name(ch, '').startswith('ARABIC'))
+                  word_chars = sum(1 for ch in text if ch.isalpha())
+                  has_usable_persian_text = len(text.strip()) >= 35 and arabic_letters / max(word_chars, 1) >= 0.20
+                  if not has_usable_persian_text:
                       prefix = out / f"_page_{re.sub(r'[^A-Za-z0-9]+','_',pdf.stem)[:30]}_{i+1}"
                       render = subprocess.run(
                           ["pdftoppm", "-f", str(i+1), "-l", str(i+1), "-r", "180", "-png", str(pdf), str(prefix)],
