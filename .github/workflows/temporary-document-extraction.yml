@@ -1,7 +1,12 @@
-name: Temporary document text extraction
+name: Full document extraction
 on:
   push:
     branches: [docs-review-working]
+    paths:
+      - '.github/workflows/temporary-document-extraction.yml'
+      - '*.pdf'
+      - '*.tif'
+      - '*.tiff'
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,108 +22,79 @@ jobs:
           sudo apt-get install -y poppler-utils tesseract-ocr tesseract-ocr-fas tesseract-ocr-eng
           python -m pip install --upgrade pip
           python -m pip install pypdf pillow
-      - name: Extract text, metadata and OCR image pages
+      - name: Extract embedded text and OCR scanned pages
         shell: bash
         run: |
           mkdir -p extraction-output
           python - <<'PY'
-          import csv, json, re, subprocess, unicodedata
+          import csv, json, re, subprocess, concurrent.futures
           from pathlib import Path
           from pypdf import PdfReader
           from PIL import Image
 
-          root = Path(".")
-          out = Path("extraction-output")
-          inventory = []
-          for pdf in sorted(root.glob("*.pdf")):
-              reader = PdfReader(str(pdf))
-              meta = reader.metadata or {}
-              proc = subprocess.run(
-                  ["pdftotext", "-layout", "-enc", "UTF-8", str(pdf), "-"],
-                  capture_output=True, text=True, errors="replace", check=False
-              )
-              raw = proc.stdout if proc.returncode == 0 else ""
-              pages = raw.split("\f")
-              if pages and not pages[-1].strip():
-                  pages = pages[:-1]
-              page_records = []
-              ocr_pages = []
+          root=Path("."); out=Path("extraction-output")
+          def safe_name(s):
+              return re.sub(r'[\\/:*?"<>|]+',"_",s).strip() or "document"
+          def ocr_image(path):
+              p=subprocess.run(["tesseract",str(path),"stdout","-l","fas+eng","--psm","6"],capture_output=True,text=True,errors="replace")
+              return p.stdout.strip()
+          def process_pdf(pdf):
+              reader=PdfReader(str(pdf)); meta=reader.metadata or {}
+              proc=subprocess.run(["pdftotext","-layout","-enc","UTF-8",str(pdf),"-"],capture_output=True,text=True,errors="replace",check=False)
+              raw=proc.stdout if proc.returncode==0 else ""
+              parts=raw.split("\\f")
+              if parts and not parts[-1].strip(): parts=parts[:-1]
+              records=[]; ocr_pages=[]
               for i in range(len(reader.pages)):
-                  text = pages[i] if i < len(pages) else ""
-                  arabic_letters = sum(1 for ch in text if unicodedata.name(ch, '').startswith('ARABIC'))
-                  word_chars = sum(1 for ch in text if ch.isalpha())
-                  has_usable_persian_text = len(text.strip()) >= 35 and arabic_letters / max(word_chars, 1) >= 0.20
-                  if not has_usable_persian_text:
-                      prefix = out / f"_page_{re.sub(r'[^A-Za-z0-9]+','_',pdf.stem)[:30]}_{i+1}"
-                      render = subprocess.run(
-                          ["pdftoppm", "-f", str(i+1), "-l", str(i+1), "-r", "180", "-png", str(pdf), str(prefix)],
-                          capture_output=True, text=True, check=False
-                      )
-                      pngs = sorted(out.glob(prefix.name + "*.png"))
-                      if pngs:
-                          ocr = subprocess.run(
-                              ["tesseract", str(pngs[0]), "stdout", "-l", "fas+eng"],
-                              capture_output=True, text=True, errors="replace", check=False
-                          )
-                          if ocr.stdout.strip():
-                              text = (text.rstrip() + "\n\n[متن استخراج‌شده با OCR]\n" + ocr.stdout).strip()
+                  txt=parts[i] if i<len(parts) else ""
+                  if len(txt.strip())<35:
+                      prefix=out/f"_render_{safe_name(pdf.stem)[:24]}_{i+1}"
+                      subprocess.run(["pdftoppm","-f",str(i+1),"-l",str(i+1),"-r","130","-singlefile","-png",str(pdf),str(prefix)],capture_output=True,check=False)
+                      png=prefix.with_suffix(".png")
+                      if png.exists():
+                          recognized=ocr_image(png)
+                          if recognized:
+                              txt=(txt.rstrip()+"\\n\\n[متن استخراج‌شده با OCR فارسی/انگلیسی]\\n"+recognized).strip()
                               ocr_pages.append(i+1)
-                          for p in pngs:
-                              p.unlink(missing_ok=True)
-                  page_records.append(f"===== صفحه {i+1} =====\n{text.strip()}\n")
-              full_text = "\n\n".join(page_records)
-              safe = re.sub(r'[\\/:*?"<>|]+', "_", pdf.stem).strip()
-              (out / f"{safe}.txt").write_text(full_text, encoding="utf-8")
-              inventory.append({
-                  "filename": pdf.name, "bytes": pdf.stat().st_size,
-                  "pages": len(reader.pages), "title": str(meta.get("/Title", "")),
-                  "author": str(meta.get("/Author", "")), "subject": str(meta.get("/Subject", "")),
-                  "producer": str(meta.get("/Producer", "")), "creator": str(meta.get("/Creator", "")),
-                  "encrypted": reader.is_encrypted, "extracted_chars": len(full_text),
-                  "ocr_pages": ocr_pages, "text_file": f"{safe}.txt"
-              })
-
-          tif_files = sorted(root.glob("*.tif")) + sorted(root.glob("*.tiff"))
-          for tif in tif_files:
-              img = Image.open(tif)
-              frame_text = []
-              nframes = getattr(img, "n_frames", 1)
-              dims = img.size
-              dpi = img.info.get("dpi")
-              for i in range(nframes):
-                  img.seek(i)
-                  frame_path = out / f"_tiff_frame_{i+1}.png"
-                  img.convert("RGB").save(frame_path)
-                  ocr = subprocess.run(
-                      ["tesseract", str(frame_path), "stdout", "-l", "fas+eng"],
-                      capture_output=True, text=True, errors="replace", check=False
-                  )
-                  frame_text.append(f"===== فریم {i+1} =====\n{ocr.stdout.strip()}")
-                  frame_path.unlink(missing_ok=True)
-              safe = re.sub(r'[\\/:*?"<>|]+', "_", tif.stem).strip()
-              (out / f"{safe}.txt").write_text(
-                  f"TIFF: {tif.name}\nابعاد: {dims}\nتعداد فریم: {nframes}\nDPI: {dpi}\n\n" + "\n\n".join(frame_text),
-                  encoding="utf-8"
-              )
-              inventory.append({
-                  "filename": tif.name, "bytes": tif.stat().st_size,
-                  "pages": nframes, "dimensions": dims, "dpi": str(dpi),
-                  "extracted_chars": sum(len(x) for x in frame_text),
-                  "ocr_pages": list(range(1, nframes+1)), "text_file": f"{safe}.txt"
-              })
-
-          (out / "inventory.json").write_text(json.dumps(inventory, ensure_ascii=False, indent=2), encoding="utf-8")
-          with (out / "inventory.csv").open("w", encoding="utf-8-sig", newline="") as f:
-              if inventory:
-                  w = csv.DictWriter(f, fieldnames=sorted({k for row in inventory for k in row}))
-                  w.writeheader()
-                  w.writerows(inventory)
-          print(json.dumps(inventory, ensure_ascii=False, indent=2))
+                          png.unlink(missing_ok=True)
+                  records.append(f"===== صفحه {i+1} =====\\n{txt.strip()}\\n")
+              full="\\n\\n".join(records)
+              (out/f"{safe_name(pdf.stem)}.txt").write_text(full,encoding="utf-8")
+              return {"filename":pdf.name,"bytes":pdf.stat().st_size,"pages":len(reader.pages),
+                "title":str(meta.get("/Title","")),"author":str(meta.get("/Author","")),
+                "subject":str(meta.get("/Subject","")),"producer":str(meta.get("/Producer","")),
+                "creator":str(meta.get("/Creator","")),"encrypted":reader.is_encrypted,
+                "extracted_chars":len(full),"embedded_text_pages":sum(bool((parts[i] if i<len(parts) else "").strip()) for i in range(len(reader.pages))),
+                "ocr_pages":ocr_pages,"ocr_page_count":len(ocr_pages),"text_file":f"{safe_name(pdf.stem)}.txt"}
+          pdfs=sorted(root.glob("*.pdf"))
+          with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
+              inventory=list(pool.map(process_pdf,pdfs))
+          tifs=sorted(list(root.glob("*.tif"))+list(root.glob("*.tiff")))
+          for tif in tifs:
+              im=Image.open(tif); n=getattr(im,"n_frames",1); dims=im.size; dpi=im.info.get("dpi")
+              pieces=[]
+              for i in range(n):
+                  im.seek(i)
+                  png=out/f"_tiff_frame_{i+1}.png"
+                  im.convert("RGB").save(png)
+                  recognized=ocr_image(png)
+                  pieces.append(f"===== فریم {i+1} =====\\n{recognized}")
+                  png.unlink(missing_ok=True)
+              (out/f"{safe_name(tif.stem)}.txt").write_text(
+                f"TIFF: {tif.name}\\nابعاد هر فریم: {dims}\\nتعداد فریم: {n}\\nDPI: {str(dpi)}\\n\\n"+"\\n\\n".join(pieces),encoding="utf-8")
+              inventory.append({"filename":tif.name,"bytes":tif.stat().st_size,"frames":n,
+                "dimensions":dims,"dpi":str(dpi),"extracted_chars":sum(map(len,pieces)),
+                "ocr_frame_count":n,"text_file":f"{safe_name(tif.stem)}.txt"})
+          (out/"inventory.json").write_text(json.dumps(inventory,ensure_ascii=False,indent=2,default=str),encoding="utf-8")
+          with (out/"inventory.csv").open("w",encoding="utf-8-sig",newline="") as f:
+              w=csv.DictWriter(f,fieldnames=sorted({k for row in inventory for k in row}))
+              w.writeheader(); w.writerows(inventory)
+          print(json.dumps(inventory,ensure_ascii=False,indent=2,default=str))
           PY
       - name: Upload extracted source material
         uses: actions/upload-artifact@v4
         with:
-          name: source-text-extraction
+          name: full-document-extraction
           path: extraction-output/
           if-no-files-found: error
           retention-days: 3
