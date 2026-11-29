@@ -1,0 +1,53 @@
+name: Quick text-layer extraction
+on:
+  push:
+    branches: [docs-review-working]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  extract-text-layer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils
+          python -m pip install pypdf pillow
+      - name: Extract embedded PDF text and metadata
+        run: |
+          mkdir -p quick-extraction
+          python - <<'PY'
+          import json, re, subprocess
+          from pathlib import Path
+          from pypdf import PdfReader
+          from PIL import Image
+          root=Path("."); out=Path("quick-extraction"); inv=[]
+          for pdf in sorted(root.glob("*.pdf")):
+              reader=PdfReader(str(pdf)); meta=reader.metadata or {}
+              p=subprocess.run(["pdftotext","-layout","-enc","UTF-8",str(pdf),"-"],capture_output=True,text=True,errors="replace")
+              raw=p.stdout or ""; parts=raw.split("\f")
+              if parts and not parts[-1].strip(): parts=parts[:-1]
+              safe=re.sub(r'[\\/:*?"<>|]+',"_",pdf.stem).strip()
+              page_text="\n\n".join(f"===== PAGE {i+1} =====\n{t.strip()}" for i,t in enumerate(parts))
+              (out/f"{safe}.txt").write_text(page_text,encoding="utf-8")
+              inv.append({"filename":pdf.name,"bytes":pdf.stat().st_size,"pages":len(reader.pages),
+                "title":str(meta.get("/Title","")),"author":str(meta.get("/Author","")),
+                "producer":str(meta.get("/Producer","")),"creator":str(meta.get("/Creator","")),
+                "text_chars":len(raw),"nonempty_pages":sum(bool(t.strip()) for t in parts),
+                "low_text_pages":[i+1 for i,t in enumerate(parts) if len(t.strip())<35],
+                "text_file":f"{safe}.txt"})
+          for tif in sorted(list(root.glob("*.tif"))+list(root.glob("*.tiff"))):
+              im=Image.open(tif); n=getattr(im,"n_frames",1)
+              inv.append({"filename":tif.name,"bytes":tif.stat().st_size,"frames":n,
+                "dimensions":im.size,"dpi":im.info.get("dpi")})
+          (out/"inventory.json").write_text(json.dumps(inv,ensure_ascii=False,indent=2),encoding="utf-8")
+          print(json.dumps(inv,ensure_ascii=False,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quick-text-layer
+          path: quick-extraction/
+          if-no-files-found: error
+          retention-days: 3
