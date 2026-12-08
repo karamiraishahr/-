@@ -7,6 +7,7 @@ regulations. It fingerprints normalized visible page text and records status.
 from __future__ import annotations
 
 import csv
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import html
 import json
@@ -24,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = ROOT / "00-مدیریت" / "منابع-پایش.csv"
 STATE_FILE = ROOT / "00-مدیریت" / "وضعیت-پایش.json"
 MAX_BODY_BYTES = 5 * 1024 * 1024
-TIMEOUT_SECONDS = 25
+TIMEOUT_SECONDS = 12
 USER_AGENT = "BuildingRulesSourceMonitor/1.0 (+https://github.com/karamiraishahr/-)"
 
 
@@ -203,10 +204,17 @@ def main() -> int:
     changes: list[dict[str, object]] = []
     state_changed = False
 
+    with ThreadPoolExecutor(max_workers=5) as executor:
+        futures = {
+            source["شناسه"].strip(): executor.submit(fetch_source, source["نشانی"].strip())
+            for source in sources
+        }
+        current_results = {key: future.result() for key, future in futures.items()}
+
     for source in sources:
         source_id = source["شناسه"].strip()
         url = source["نشانی"].strip()
-        current = fetch_source(url)
+        current = current_results[source_id]
         previous = old_sources.get(source_id)
         new_record = {
             "title": source["عنوان"].strip(),
@@ -221,7 +229,7 @@ def main() -> int:
         change_type = None
         if previous is None:
             state_changed = True
-            if current["status"] != 200:
+            if current["status"] != 200 or current["fingerprint"] is None:
                 change_type = "first_check_unavailable"
         elif previous.get("status") != current["status"]:
             state_changed = True
@@ -251,14 +259,15 @@ def main() -> int:
         state_changed = True
 
     new_state = {"version": 1, "sources": new_sources}
-    if state_changed or not STATE_FILE.exists():
+    should_write_state = state_changed or not STATE_FILE.exists()
+    if should_write_state:
         STATE_FILE.write_text(
             json.dumps(new_state, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
         )
 
     write_github_output("has_changes", "true" if changes else "false")
-    write_github_output("state_changed", "true" if state_changed or not STATE_FILE.exists() else "false")
+    write_github_output("state_changed", "true" if should_write_state else "false")
     write_github_output(
         "changes_json",
         json.dumps(changes, ensure_ascii=False, separators=(",", ":")),
