@@ -1,4 +1,77 @@
 {
   "version": 1,
-  "sources": {}
+  "sources": {
+    "P01": {
+      "title": "فهرست مباحث مقررات ملی ساختمان",
+      "url": "https://inbr.ir/?page_id=2032",
+      "status": 403,
+      "fingerprint": null,
+      "final_url": "https://inbr.ir/?page_id=2032",
+      "error": "HTTP 403"
+    },
+    "P02": {
+      "title": "درگاه دفتر مقررات ملی و کنترل ساختمان",
+      "url": "https://inbr.ir/",
+      "status": 403,
+      "fingerprint": null,
+      "final_url": "https://inbr.ir/",
+      "error": "HTTP 403"
+    },
+    "P03": {
+      "title": "درگاه سازمان نظام مهندسی ساختمان کشور",
+      "url": "https://irceo.ir/",
+      "status": 200,
+      "fingerprint": "cb509fbd5f9d16fbe9c8d490afe31fa235e3597702e4a5d79f247ef21977b133",
+      "final_url": "https://irceo.ir/",
+      "error": null
+    },
+    "P04": {
+      "title": "درگاه سازمان نظام مهندسی ساختمان استان فارس",
+      "url": "https://fceo.ir/",
+      "status": 0,
+      "fingerprint": null,
+      "final_url": "https://fceo.ir/",
+      "error": "URLError: <urlopen error timed out>"
+    },
+    "P05": {
+      "title": "درگاه شهرداری شیراز",
+      "url": "https://shiraz.ir/",
+      "status": 0,
+      "fingerprint": null,
+      "final_url": "https://shiraz.ir/",
+      "error": "URLError: <urlopen error timed out>"
+    },
+    "P06": {
+      "title": "سامانه شهروندسپاری شیراز",
+      "url": "https://eshahr.shiraz.ir/",
+      "status": 0,
+      "fingerprint": null,
+      "final_url": "https://eshahr.shiraz.ir/",
+      "error": "URLError: <urlopen error timed out>"
+    },
+    "P07": {
+      "title": "درگاه داده‌های شهری شیراز",
+      "url": "https://data.shiraz.ir/",
+      "status": 0,
+      "fingerprint": null,
+      "final_url": "https://data.shiraz.ir/",
+      "error": "URLError: <urlopen error timed out>"
+    },
+    "P08": {
+      "title": "سامانه راهنمای امتیازدهی مبحث ۱۱",
+      "url": "https://mabhas11.inbr.ir/panel/scoring-guide",
+      "status": 403,
+      "fingerprint": null,
+      "final_url": "https://mabhas11.inbr.ir/panel/scoring-guide",
+      "error": "HTTP 403"
+    },
+    "P09": {
+      "title": "درگاه رسمی Eurocodes",
+      "url": "https://eurocodes.jrc.ec.europa.eu/",
+      "status": 200,
+      "fingerprint": "d5507fd47e9e4ab79e9896137ad78fdd2493e6af07bd79cf6dc1f236b004b61b",
+      "final_url": "https://eurocodes.jrc.ec.europa.eu/",
+      "error": null
+    }
+  }
 }
