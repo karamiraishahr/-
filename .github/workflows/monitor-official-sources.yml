@@ -29,6 +29,17 @@ jobs:
         with:
           ref: main
 
+      - name: حذف شاخه کاری اضافی و خالی
+        if: github.event_name == 'push' && github.event.head_commit.message == 'Remove accidental empty branch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl --fail --silent --show-error --request DELETE \
+            --header "Authorization: Bearer ${GH_TOKEN}" \
+            --header "Accept: application/vnd.github+json" \
+            --header "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/git/refs/heads/organization/knowledge-base-v1"
+
       - name: آماده‌سازی Python
         uses: actions/setup-python@v5
         with:
