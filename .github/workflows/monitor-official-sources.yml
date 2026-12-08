@@ -58,8 +58,8 @@ jobs:
                 `- نشانی نهایی: ${item.final_url || "نامشخص"}`,
                 item.error ? `- خطا: ${item.error}` : "",
               ].filter(Boolean);
-              return details.join("\\n");
-            }).join("\\n\\n");
+              return details.join("\n");
+            }).join("\n\n");
 
             const date = new Date().toISOString().slice(0, 10);
             const body = [
@@ -73,7 +73,7 @@ jobs:
               "بازبین باید صفحه و سند رسمی مرتبط را بررسی کند، عنوان و شماره ابلاغ، مرجع صادرکننده، ویرایش، تاریخ اجرا، اصلاحیه‌ها و دامنه شمول را احراز کند. فقط پس از این بررسی، فهرست منابع و راهنمای موضوعی به‌روزرسانی شود.",
               "",
               "هیچ سندی با این هشدار به‌صورت خودکار جایگزین نشده است."
-            ].join("\\n");
+            ].join("\n");
 
             const issue = await github.rest.issues.create({
               owner: context.repo.owner,
