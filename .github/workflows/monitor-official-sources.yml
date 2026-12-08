@@ -18,7 +18,7 @@ permissions:
 
 concurrency:
   group: monitor-official-sources
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   monitor:
