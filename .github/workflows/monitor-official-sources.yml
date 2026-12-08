@@ -1,0 +1,90 @@
+name: پایش منابع رسمی
+
+on:
+  schedule:
+    - cron: "12 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: monitor-official-sources
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    steps:
+      - name: دریافت مخزن
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: آماده‌سازی Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: بررسی منابع رسمی
+        id: monitor
+        run: python scripts/monitor_sources.py
+
+      - name: ایجاد درخواست بازبینی در صورت تغییر
+        if: steps.monitor.outputs.has_changes == 'true'
+        uses: actions/github-script@v7
+        env:
+          CHANGES_JSON: ${{ steps.monitor.outputs.changes_json }}
+        with:
+          script: |
+            const changes = JSON.parse(process.env.CHANGES_JSON || "[]");
+            if (!changes.length) return;
+
+            const rows = changes.map((item) => {
+              const details = [
+                `### ${item.title} (${item.id})`,
+                `- حوزه: ${item.category}`,
+                `- نوع تغییر: ${item.change_type}`,
+                `- وضعیت پاسخ: ${item.status}`,
+                `- نشانی ثبت‌شده: ${item.url}`,
+                `- نشانی نهایی: ${item.final_url || "نامشخص"}`,
+                item.error ? `- خطا: ${item.error}` : "",
+              ].filter(Boolean);
+              return details.join("\n");
+            }).join("\n\n");
+
+            const date = new Date().toISOString().slice(0, 10);
+            const body = [
+              "## نتیجه پایش خودکار",
+              "",
+              rows,
+              "",
+              "## اقدام لازم",
+              "این هشدار فقط تغییر فنی محتوای صفحه، تغییر مسیر یا تغییر وضعیت دسترسی را نشان می‌دهد. **به معنی انتشار مقرره جدید یا تغییر اعتبار حقوقی نیست.**",
+              "",
+              "بازبین باید صفحه و سند رسمی مرتبط را بررسی کند، عنوان و شماره ابلاغ، مرجع صادرکننده، ویرایش، تاریخ اجرا، اصلاحیه‌ها و دامنه شمول را احراز کند. فقط پس از این بررسی، فهرست منابع و راهنمای موضوعی به‌روزرسانی شود.",
+              "",
+              "هیچ سندی با این هشدار به‌صورت خودکار جایگزین نشده است."
+            ].join("\n");
+
+            const issue = await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: `[بازبینی منابع] تغییر در ${changes.length} منبع — ${date}`,
+              body
+            });
+            core.notice(`درخواست بازبینی #${issue.data.number} ایجاد شد.`);
+
+      - name: ثبت وضعیت جدید پایش
+        if: steps.monitor.outputs.state_changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "00-مدیریت/وضعیت-پایش.json"
+          if git diff --cached --quiet; then
+            echo "وضعیت پایش تغییری نکرده است."
+            exit 0
+          fi
+          git commit -m "Update official source monitoring state"
+          git push origin HEAD:main
