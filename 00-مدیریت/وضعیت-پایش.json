@@ -21,7 +21,7 @@
       "title": "درگاه سازمان نظام مهندسی ساختمان کشور",
       "url": "https://irceo.ir/",
       "status": 200,
-      "fingerprint": "49ba54f3fcaee6c9fc6d9c1eeb4360a0a4f8db41a29974b21ddac98f22f6dd47",
+      "fingerprint": "8a60af1a8bebfa5da712993cd66fa2efac8f27c44ff7b835fcb6fd0e2ddbcb26",
       "final_url": "https://irceo.ir/",
       "error": null
     },
@@ -39,7 +39,7 @@
       "status": 0,
       "fingerprint": null,
       "final_url": "https://shiraz.ir/",
-      "error": "URLError: <urlopen error timed out>"
+      "error": "URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"
     },
     "P06": {
       "title": "سامانه شهروندسپاری شیراز",
@@ -47,7 +47,7 @@
       "status": 0,
       "fingerprint": null,
       "final_url": "https://eshahr.shiraz.ir/",
-      "error": "URLError: <urlopen error timed out>"
+      "error": "URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"
     },
     "P07": {
       "title": "درگاه داده‌های شهری شیراز",
@@ -55,7 +55,7 @@
       "status": 0,
       "fingerprint": null,
       "final_url": "https://data.shiraz.ir/",
-      "error": "URLError: <urlopen error timed out>"
+      "error": "URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"
     },
     "P08": {
       "title": "سامانه راهنمای امتیازدهی مبحث ۱۱",
