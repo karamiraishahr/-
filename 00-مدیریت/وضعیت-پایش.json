@@ -21,7 +21,7 @@
       "title": "درگاه سازمان نظام مهندسی ساختمان کشور",
       "url": "https://irceo.ir/",
       "status": 200,
-      "fingerprint": "b77163b0a3f307f739fb742356b073ad3ed5f46aea408618486894eeadd91705",
+      "fingerprint": "5bc2d70ea7845ccdd8418b2abf7f7764491c0543ea367dce4c0d28fef150ac26",
       "final_url": "https://irceo.ir/",
       "error": null
     },
@@ -69,7 +69,7 @@
       "title": "درگاه رسمی Eurocodes",
       "url": "https://eurocodes.jrc.ec.europa.eu/",
       "status": 200,
-      "fingerprint": "fbecac81df22b5dfce671613a06224dc5dc944d762a25a0174a342e14c4a49d9",
+      "fingerprint": "d5507fd47e9e4ab79e9896137ad78fdd2493e6af07bd79cf6dc1f236b004b61b",
       "final_url": "https://eurocodes.jrc.ec.europa.eu/",
       "error": null
     }
