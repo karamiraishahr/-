@@ -21,7 +21,7 @@
       "title": "درگاه سازمان نظام مهندسی ساختمان کشور",
       "url": "https://irceo.ir/",
       "status": 200,
-      "fingerprint": "8a4b5941264736a133aec5d0b780ff98f5346191175f6060e82a830972830f5f",
+      "fingerprint": "73caa6bf7df7394be8919e9a2942e2668af4ab7b0bfff84e3bbca82dd832c7c6",
       "final_url": "https://irceo.ir/",
       "error": null
     },
@@ -68,10 +68,10 @@
     "P09": {
       "title": "درگاه رسمی Eurocodes",
       "url": "https://eurocodes.jrc.ec.europa.eu/",
-      "status": 200,
-      "fingerprint": "d5507fd47e9e4ab79e9896137ad78fdd2493e6af07bd79cf6dc1f236b004b61b",
+      "status": 0,
+      "fingerprint": null,
       "final_url": "https://eurocodes.jrc.ec.europa.eu/",
-      "error": null
+      "error": "RemoteDisconnected: Remote end closed connection without response"
     }
   }
 }
